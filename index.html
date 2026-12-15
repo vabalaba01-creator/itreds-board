@@ -307,10 +307,8 @@ function renderBar(){
     `<button class="filt ${stageFilter===''?'on':''}" data-s="">Все<b>${items.length}</b></button>` +
     STAGES.map(s=>`<button class="filt ${stageFilter===s.id?'on':''}" data-s="${s.id}" title="${s.hint}"><span class="sw" style="background:${s.bar}"></span>${s.name}${['shot','edited'].includes(s.id)?`<i>· ${s.hint}</i>`:''}<b>${c(s.id)}</b></button>`).join('') +
     (nd ? `<button class="filt ${stageFilter==='defect'?'on':''}" data-s="defect" title="брак — переснять, не выкладывать"><span class="sw" style="background:#C0504D"></span>Брак<b>${nd}</b></button>` : '') +
-    `<span class="types">${[{id:'',name:'Все типы'}].concat(TYPES).map(t=>`<button class="filt tf ${typeFilter===t.id?'on':''}" data-t="${t.id}">${t.name}<b>${(t.id?items.filter(i=>typeOf(i)===t.id):items).length}</b></button>`).join('')}</span>` +
     `<span class="status"><span><span class="dot ${CLOUD?'':'off'}"></span>${DEMO?'Демо-данные':CLOUD?'Синхронизировано с таблицей':'Облако ещё не включено'}</span>${SHEET_URL?`<a href="${esc(SHEET_URL)}" target="_blank" rel="noopener">Открыть таблицу ↗</a>`:''}</span>`;
   $('#bar').querySelectorAll('.filt:not(.tf)').forEach(b => b.onclick = () => { stageFilter = b.dataset.s; render(); });
-  $('#bar').querySelectorAll('.filt.tf').forEach(b => b.onclick = () => { typeFilter = b.dataset.t; render(); });
 }
 
 // Шкала расхода: ElevenLabs (расшифровка) и Apify (скачивание и просмотры). Цифры присылает сервер раз в час.
