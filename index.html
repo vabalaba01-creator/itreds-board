@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>iTreds · Доска залетевших</title>
+<title>Рабочка · iTreds</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap">
 <style>
@@ -208,11 +208,13 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .medal.m1{background:linear-gradient(135deg,#ffe27a,#e0a800)}.medal.m2{background:linear-gradient(135deg,#f1f3f7,#aab1bf)}.medal.m3{background:linear-gradient(135deg,#f3c39a,#c27a43)}
 .ytv .t{font-size:13px;line-height:1.35;margin-top:7px;font-weight:500}
 .ytv .m{font-size:12px;color:var(--muted);margin-top:3px}
+ol.sch{margin:8px 0 18px;padding-left:22px;display:flex;flex-direction:column;gap:12px}
+ol.sch li b{display:block;font-size:15px;margin-bottom:3px}ol.sch li span{font-size:14px;line-height:1.5;color:var(--muted)}
 </style>
 </head>
 <body>
 <header>
-  <h1><span class="brand">iTreds</span> Доска залетевших <small>Диана · Матвей</small></h1>
+  <h1><span class="brand">Рабочка</span> iTreds <small>Диана · Матвей</small></h1>
   <div class="tools">
     <input class="search" id="q" placeholder="Поиск…" autocomplete="off">
     <button class="btn" id="reload" title="Обновить">↻</button>
@@ -242,7 +244,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 </div>
 <div class="toast" id="toast"></div>
 <div class="gate" id="gate"><form class="gate-box" onsubmit="event.preventDefault();tryPass()">
-  <h3>iTreds</h3><div class="muted">Доска залетевших · для своих</div>
+  <h3>Рабочка</h3><div class="muted">iTreds · для своих</div>
   <input id="gPass" type="password" placeholder="Пароль" autocomplete="current-password">
   <div class="gerr" id="gErr"></div><button class="btn primary" type="submit">Войти</button>
 </form></div>
@@ -367,6 +369,7 @@ function renderUsage(){
 function render(){
   renderViews();
   if (VIEW === 'refs') { $('#bar').innerHTML = ''; $('#usage').innerHTML = ''; $('#notice').innerHTML = ''; renderRefs(); return; }
+  if (VIEW === 'schemes') { $('#bar').innerHTML = ''; $('#usage').innerHTML = ''; $('#notice').innerHTML = ''; renderSchemes(); return; }
   renderBar(); renderUsage();
   $('#notice').innerHTML = DEMO ? `<div class="notice">Это макет на демо-данных. Боевая доска читает таблицу через сервер Apps Script.</div>` : '';
   renderPipe();
@@ -569,7 +572,15 @@ function demoApi(body){
 let REF_YT = [];
 fetch('refs_yt.json?v=' + Date.now()).then(r => r.json()).then(j => { REF_YT = j; if (VIEW === 'refs') render(); else renderViews(); }).catch(() => {});
 const REF_BLOCKS = [ { id:'youtube', name:'YouTube', count:() => REF_YT.length } ];
-let VIEW = /^#(реф|ref|youtube)/i.test(decodeURIComponent(location.hash)) ? 'refs' : 'pipe';
+let VIEW = /^#(реф|ref|youtube)/i.test(decodeURIComponent(location.hash)) ? 'refs' : /^#(схем|scheme)/i.test(decodeURIComponent(location.hash)) ? 'schemes' : 'pipe';
+let SCHEMES = [];
+fetch('schemes.json?v=' + Date.now()).then(r => r.json()).then(j => { SCHEMES = j; if (VIEW === 'schemes') render(); else renderViews(); }).catch(() => {});
+function renderSchemes(){
+  const sec = (h, rows, num) => `<div class="ytc-sec">${h}</div><ol class="sch">${rows.map(([a,b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ol>`;
+  $('#main').innerHTML = `<div class="refs">${SCHEMES.length ? SCHEMES.map(s => `<article class="ytc">
+    <div class="ytc-name">${esc(s.name)}</div><div class="ytc-handle">обновлено ${esc(s.updated)}</div>
+    <p class="ytc-about">${esc(s.about)}</p>${sec('Схема сценария по блокам', s.blocks)}${sec('Какие хуки используются', s.hooks)}</article>`).join('') : '<div class="loading">Загрузка…</div>'}</div>`;
+}
 let REF_BLOCK = 'youtube', REF_TIER = 0;
 const TIERS = [ {min:10, cls:'fire', name:'×10 и выше'}, {min:3, cls:'up', name:'×3–10'}, {min:1.5, cls:'good', name:'×1.5–3'}, {min:0, cls:'norm', name:'обычные'} ];
 const tierOf = x => TIERS.find(t => x >= t.min);
@@ -582,9 +593,10 @@ const ago = d => { if (!d) return ''; const days = Math.round((Date.now() - new 
   return days < 14 ? `≈${days} дн. назад` : days < 60 ? `≈${Math.round(days/7)} нед. назад` : `≈${Math.round(days/30)} мес. назад`; };
 function renderViews(){
   $('#views').innerHTML = `<button class="vtab ${VIEW==='pipe'?'on':''}" data-v="pipe">Конвейер<b>${items.length||''}</b></button>` +
-    `<button class="vtab ${VIEW==='refs'?'on':''}" data-v="refs">Референсы<b>${REF_YT.length||''}</b></button>`;
+    `<button class="vtab ${VIEW==='refs'?'on':''}" data-v="refs">Референсы<b>${REF_YT.length||''}</b></button>` +
+    `<button class="vtab ${VIEW==='schemes'?'on':''}" data-v="schemes">Схемы<b>${SCHEMES.length||''}</b></button>`;
   $('#views').querySelectorAll('.vtab').forEach(b => b.onclick = () => {
-    VIEW = b.dataset.v; history.replaceState(null, '', VIEW==='refs' ? '#референсы' : '#'); render(); });
+    VIEW = b.dataset.v; history.replaceState(null, '', VIEW==='refs' ? '#референсы' : VIEW==='schemes' ? '#схемы' : '#'); render(); });
 }
 function renderRefs(){
   const q = query;
