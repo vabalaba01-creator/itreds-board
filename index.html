@@ -675,16 +675,34 @@ function renderRefs(){
       <span class="x ${t.cls}">${ICO[t.cls]}×${v.x>=10?Math.round(v.x):v.x.toFixed(1)}</span>${rank<3?`<span class="medal m${rank+1}">${rank+1}</span>`:''}</figure>
       <div class="t">${esc(v.t)}</div><div class="m">${fmt(v.v)} просмотров · ${ago(v.d)}</div></a>`; }).join('')}</div>
   </article>`; };
-  const subs = [['covers','Обложки'],['titles','Названия и описания'],['prompt','Стратегия и промпт']];
+  const subs = [['covers','Обложки'],['titles','Названия'],['desc','Описания'],['tags','Теги'],['prompt','Стратегия и промпт']];
   let body = '';
   if (YT_SUB === 'covers') body = REF_YT.length ? (list.length ? list.map(card).join('') : '<div class="loading">Ничего не найдено</div>') : '<div class="loading">Загрузка…</div>';
   else if (YT_SUB === 'titles') {
     const all = REF_YT.flatMap(c => c.list.map(v => ({...v, ch:c.name}))).sort((a,b)=>b.x-a.x).slice(0,40);
-    body = `<div class="ytc"><div class="ytc-sec">Лучшие названия всех каналов · по «× медианы»</div><ol class="ttl">${all.map(v=>`<li><a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">${esc(v.t)}</a> <span class="m">${esc(v.ch)} · ×${v.x>=10?Math.round(v.x):v.x.toFixed(1)} · ${fmt(v.v)}</span></li>`).join('')}</ol></div>` +
-      REF_DESC.sort((a,b)=>b.x-a.x).map(d=>`<details class="ytc dsc"><summary><b>${esc(d.t)}</b> <span class="m">${esc(d.ch)} · ×${d.x>=10?Math.round(d.x):d.x.toFixed(1)} · ${fmt(d.v)}</span></summary><pre>${esc(d.desc)}</pre></details>`).join('');
+    body = `<div class="ytc"><div class="ytc-sec">Лучшие названия всех каналов · по «× медианы»</div><ol class="ttl">${all.map(v=>`<li><a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">${esc(v.t)}</a> <span class="m">${esc(v.ch)} · ×${v.x>=10?Math.round(v.x):v.x.toFixed(1)} · ${fmt(v.v)}</span></li>`).join('')}</ol></div>`;
+  } else if (YT_SUB === 'desc') {
+    body = REF_DESC.sort((a,b)=>b.x-a.x).map(d=>`<details class="ytc dsc"><summary><b>${esc(d.t)}</b> <span class="m">${esc(d.ch)} · ×${d.x>=10?Math.round(d.x):d.x.toFixed(1)} · ${fmt(d.v)}</span></summary><pre>${esc(d.desc)}</pre></details>`).join('');
+  } else if (YT_SUB === 'tags') {
+    body = `<div class="ytc"><div class="ytc-why"><h4>Как искать теги</h4><ol>
+      <li>Теги референсов: <code>yt-dlp_macos --skip-download --print "%(tags)s" &lt;ссылка&gt;</code> (то же видно в vidIQ справа от ролика).</li>
+      <li>Что люди реально ищут: подсказки поиска YouTube (их же показывает vidIQ → Keywords). Вбить в поиск YouTube модель, «тредс», «threads», «автопостинг», «контент завод», «заработок на нейросетях», «mcp» и выписать подсказки.</li>
+      <li>Брать только реальные запросы, до 500 знаков. Порядок: точная модель и варианты написания (рус/англ) → Threads/тредс + запросы → связка (автопостинг, контент завод, mcp claude) → широкие → itreds.</li></ol></div>
+      <div class="ytc-sec">Что ставят референсы (22.12.2026)</div><ul class="ttl">
+      <li><b>Артём Воронков</b> - поле тегов пустое во всех роликах, работает названием и описанием</li>
+      <li><b>AI Прорыв</b> - модель («GPT 5.6», «claude», «opus») + имя и канал + тема ролика: <i>GPT 5.6, ВиталийВолченко, ИИ прорыв, gpt, Chat gpt, 5 уровней chatgpt</i></li>
+      <li><b>Paul J Lipsky</b> - продукт и 3–4 варианта: <i>grok bot, grok bot tutorial, grok bot use cases, how to use grok bot, ai automation, ai bots</i></li>
+      <li><b>Liam Ottley</b> - один набор широких на все ролики: <i>chatgpt, openai, artificial intelligence, liam ottley, make money with ai, ai automation agency</i></li></ul>
+      <div class="ytc-sec">Популярные запросы YouTube по нашей теме (подсказки поиска, 22.12.2026)</div><ul class="ttl">
+      <li><b>Claude:</b> claude opus 5.6 · claude opus 5.6 vs gpt 6.3 astra · клод опус 5.6 · claude 5.6 · claude бесплатно · claude в россии · claude code как пользоваться · клод нейросеть</li>
+      <li><b>Threads:</b> threads как продвигаться · threads трафик · threads заработок · threads продвижение · тредс как продвигаться · тредс трафик · тредс 2026</li>
+      <li><b>Связка:</b> автопостинг в тредс · автопостинг threads · контент завод claude · контент завод с помощью ии · контент завод claude code · mcp claude · mcp сервер</li>
+      <li><b>Широкие:</b> нейросети · нейросети обучение · заработок на нейросетях 2026 · как набрать подписчиков</li></ul>
+      <div class="ytc-sec">Наши теги · ролик «Claude Opus 5.6» (468 знаков)</div>
+      <pre class="prm">claude opus 5.6, клод опус 5.6, claude 5.6, claude opus, claude, клод нейросеть, claude opus 5.6 vs gpt 6.3 astra, sonnet 5.6, anthropic, threads, тредс, threads как продвигаться, тредс как продвигаться, threads трафик, тредс трафик, threads заработок, продвижение в threads, тредс 2026, автопостинг threads, автопостинг в тредс, контент завод claude, контент завод с помощью ии, mcp claude, нейросети, заработок на нейросетях 2026, itreds</pre></div>`;
   } else body = `<div class="ytc"><div class="ytc-why"><h4>Стратегия: название и описание</h4><ul>
       <li>Название: Каждое Слово С Заглавной, нейросеть по имени, реальная цифра, выгода, слово Threads; формулы «Дай Мне N Минут…», «Ты Используешь X на 10%…»</li>
-      <li>Описание: строка с ключевыми словами → призывы КАПСОМ с подарком (бот с меткой ролика) → «Из ролика» → короткие таймкоды-крючки → пересказ → кто мы → хэштеги</li>
+      <li>Описание: строка с ключевыми словами → призывы КАПСОМ с подарком (бот с меткой ролика) → «Из ролика» → короткие таймкоды-крючки → цифры → кто мы (без сухого абзаца-пересказа; в начале хук голосом ролика) → хэштеги</li>
       <li>Главы: коротко, 5–8 штук в стиле «вы узнаете»: «Как…», «Почему…», «Что нового…», а не пересказ каждого пункта; 00:00 первая, каждая ≥ 10 с; хэштеги 3–5, теги короткие</li></ul></div>
       <div class="ytc-sec">Промпт для нейросети — скопировать и вставить вместе со сценарием</div>
       <button class="btn primary" id="cpPrompt">Скопировать промпт</button><pre class="prm">${esc(YT_PROMPT)}</pre></div>`;
