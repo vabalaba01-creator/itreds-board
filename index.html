@@ -194,6 +194,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .ytv img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block;background:var(--line)}
 .ytv .x{position:absolute;left:8px;top:8px;font:600 12px Inter;padding:3px 8px;border-radius:999px;background:#111;color:#fff}
 .ytv .x.hot{background:linear-gradient(90deg,#ff5a52,#ff8a3c)}
+.ttl{margin:0;padding-left:22px}.ttl li{margin:6px 0}.ttl a{color:var(--ink);text-decoration:none;font-weight:500}.ttl a:hover{color:var(--accent)}.ttl .m,.dsc .m{font-size:12px;color:var(--muted);margin-left:6px}
+.dsc summary{cursor:pointer}.dsc pre,.prm{white-space:pre-wrap;font:13px/1.5 Inter;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0 0}
 .tiers{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .tb{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;margin-right:5px;vertical-align:-4px}
 .tb.fire,.ytv .x.fire{background:linear-gradient(90deg,#ff4d3d,#ff8a3c);color:#fff}
@@ -604,7 +606,34 @@ function renderSchemes(){
     <div class="ytc-name">${esc(s.name)}</div><div class="ytc-handle">обновлено ${esc(s.updated)}</div>
     <p class="ytc-about">${esc(s.about)}</p>${sec('Схема сценария по блокам', s.blocks)}${sec('Какие хуки используются', s.hooks)}</article>`).join('') : '<div class="loading">Загрузка…</div>'}</div>`;
 }
-let REF_BLOCK = 'youtube', REF_TIER = 0;
+let REF_BLOCK = 'youtube', REF_TIER = 0, YT_SUB = 'covers';
+let REF_DESC = [];
+fetch('refs_yt_desc.json?v=' + Date.now()).then(r => r.json()).then(j => { REF_DESC = j; }).catch(() => {});
+const YT_PROMPT = `Ты — продюсер YouTube-канала про Threads, нейросети и продвижение без рекламы. Напиши НАЗВАНИЕ, ОПИСАНИЕ, ТАЙМКОДЫ и ХЭШТЕГИ для ролика по сценарию ниже.
+
+НАЗВАНИЕ (дай 5 вариантов, отметь лучший):
+- Каждое Слово С Заглавной; 50–70 знаков.
+- В каждом варианте слово Threads.
+- Нейросеть по имени (GPT 6.3 Astra, Claude, Gemini) + конкретная цифра из ролика + выгода зрителя.
+- Формулы-победители: «Дай Мне N Минут и Ты…», «Ты Используешь X на 10%, Пока Не…», «N Способов…», «Я отдал X свой Threads = 12к подписчиков».
+- Название не повторяет текст обложки дословно, а дополняет его.
+- Только реальные цифры из сценария, без выдумок.
+
+ОПИСАНИЕ — блоки строго в этом порядке:
+1. Одна строка с ключевыми словами (Threads, нейросети, модель, выгода) — она должна попасть в первые 200 символов.
+2. Призывы КАПСОМ с подарком по теме ролика: «ЗАБРАТЬ <подарок>: <ссылка бота с меткой ролика>»; сервис iTreds — 7 дней бесплатно; наш Telegram.
+3. «Из ролика:» — каждый упомянутый сервис или источник строкой «Название — зачем: ссылка»; ссылки на наши прошлые ролики по теме.
+4. ТАЙМКОДЫ: первая 00:00, 10–15 глав, каждая ≥ 10 секунд, каждая глава — мини-заголовок с цифрой или выгодой (не «часть 2»).
+5. Пересказ 2–4 предложения со всеми ключевыми словами и названиями сервисов (Threads 3+ раза).
+6. Кто мы одной фразой с цифрой.
+7. 3–5 хэштегов, первые три: #threads #нейросети #<модель>.
+Плюс отдельно ТЕГИ: короткие широкие (1–2 слова), через запятую, до 500 символов.
+
+Пиши живо, без канцелярита, без «в современном мире». Описание до 5000 знаков.
+
+СЦЕНАРИЙ:
+<вставь сценарий и таймкоды>`;
+
 const TIERS = [ {min:10, cls:'fire', name:'×10 и выше'}, {min:3, cls:'up', name:'×3–10'}, {min:1.5, cls:'good', name:'×1.5–3'}, {min:0, cls:'norm', name:'обычные'} ];
 const tierOf = x => TIERS.find(t => x >= t.min);
 const ICO = {
@@ -646,9 +675,24 @@ function renderRefs(){
       <span class="x ${t.cls}">${ICO[t.cls]}×${v.x>=10?Math.round(v.x):v.x.toFixed(1)}</span>${rank<3?`<span class="medal m${rank+1}">${rank+1}</span>`:''}</figure>
       <div class="t">${esc(v.t)}</div><div class="m">${fmt(v.v)} просмотров · ${ago(v.d)}</div></a>`; }).join('')}</div>
   </article>`; };
-  $('#main').innerHTML = `<div class="refs"><div class="subtabs">${REF_BLOCKS.map(b=>`<button class="filt ${REF_BLOCK===b.id?'on':''}" data-b="${b.id}">${b.name}<b>${b.count()}</b></button>`).join('')}</div>
-    ${REF_YT.length ? (list.length ? list.map(card).join('') : '<div class="loading">Ничего не найдено</div>') : '<div class="loading">Загрузка…</div>'}</div>`;
-  $('#main').querySelectorAll('.subtabs .filt').forEach(b => b.onclick = () => { REF_BLOCK = b.dataset.b; render(); });
+  const subs = [['covers','Обложки'],['titles','Названия и описания'],['prompt','Стратегия и промпт']];
+  let body = '';
+  if (YT_SUB === 'covers') body = REF_YT.length ? (list.length ? list.map(card).join('') : '<div class="loading">Ничего не найдено</div>') : '<div class="loading">Загрузка…</div>';
+  else if (YT_SUB === 'titles') {
+    const all = REF_YT.flatMap(c => c.list.map(v => ({...v, ch:c.name}))).sort((a,b)=>b.x-a.x).slice(0,40);
+    body = `<div class="ytc"><div class="ytc-sec">Лучшие названия всех каналов · по «× медианы»</div><ol class="ttl">${all.map(v=>`<li><a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">${esc(v.t)}</a> <span class="m">${esc(v.ch)} · ×${v.x>=10?Math.round(v.x):v.x.toFixed(1)} · ${fmt(v.v)}</span></li>`).join('')}</ol></div>` +
+      REF_DESC.sort((a,b)=>b.x-a.x).map(d=>`<details class="ytc dsc"><summary><b>${esc(d.t)}</b> <span class="m">${esc(d.ch)} · ×${d.x>=10?Math.round(d.x):d.x.toFixed(1)} · ${fmt(d.v)}</span></summary><pre>${esc(d.desc)}</pre></details>`).join('');
+  } else body = `<div class="ytc"><div class="ytc-why"><h4>Стратегия: название и описание</h4><ul>
+      <li>Название: Каждое Слово С Заглавной, нейросеть по имени, реальная цифра, выгода, слово Threads; формулы «Дай Мне N Минут…», «Ты Используешь X на 10%…»</li>
+      <li>Описание: строка с ключевыми словами → призывы КАПСОМ с подарком (бот с меткой ролика) → «Из ролика» → таймкоды-заголовки → пересказ → кто мы → хэштеги</li>
+      <li>Главы: 00:00 первая, 10–15 штук, каждая ≥ 10 с; хэштеги 3–5, теги короткие</li></ul></div>
+      <div class="ytc-sec">Промпт для нейросети — скопировать и вставить вместе со сценарием</div>
+      <button class="btn primary" id="cpPrompt">Скопировать промпт</button><pre class="prm">${esc(YT_PROMPT)}</pre></div>`;
+  $('#main').innerHTML = `<div class="refs"><div class="subtabs">${REF_BLOCKS.map(b=>`<button class="filt ${REF_BLOCK===b.id?'on':''}" data-b="${b.id}">${b.name}<b>${b.count()}</b></button>`).join('')}
+    <span style="width:12px"></span>${subs.map(([k,n])=>`<button class="filt ${YT_SUB===k?'on':''}" data-y="${k}">${n}</button>`).join('')}</div>${body}</div>`;
+  $('#main').querySelectorAll('[data-y]').forEach(b => b.onclick = () => { YT_SUB = b.dataset.y; render(); });
+  const cp = $('#cpPrompt'); if (cp) cp.onclick = () => { navigator.clipboard.writeText(YT_PROMPT).then(()=>{ cp.textContent='Скопировано ✓'; }); };
+  $('#main').querySelectorAll('.subtabs [data-b]').forEach(b => b.onclick = () => { REF_BLOCK = b.dataset.b; render(); });
   $('#main').querySelectorAll('.tiers .filt').forEach(b => b.onclick = () => { REF_TIER = +b.dataset.t; render(); });
 }
 
