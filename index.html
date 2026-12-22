@@ -168,6 +168,34 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
   .pipe td:first-child{width:180px;min-width:180px}
   .metrics{grid-template-columns:repeat(2,1fr)}
 }
+/* ===== Вкладки: конвейер / референсы ===== */
+.views{display:flex;gap:6px;padding:0 24px 10px;align-items:center;flex-wrap:wrap}
+.vtab{font:500 13px Inter;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);cursor:pointer;color:var(--muted)}
+.vtab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.vtab b{font-weight:600;margin-left:5px;opacity:.75}
+.refs{padding:4px 24px 40px;overflow:auto;height:100%}
+.subtabs{display:flex;gap:6px;margin:4px 0 16px;flex-wrap:wrap}
+.ytc{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:20px 22px;margin-bottom:18px}
+.ytc-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.ytc-ava{width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none;background:var(--line)}
+.ytc-name{font:600 19px/1.2 Unbounded,Inter,sans-serif;letter-spacing:-.01em}
+.ytc-name a{color:inherit;text-decoration:none}.ytc-name a:hover{color:var(--accent)}
+.ytc-handle{font-size:12.5px;color:var(--muted)}
+.ytc-stats{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
+.ytc-stats div{text-align:right}.ytc-stats b{display:block;font:600 18px Inter}.ytc-stats span{font-size:11.5px;color:var(--muted)}
+.ytc-about{margin:14px 0 0;color:var(--muted);font-size:13px}
+.ytc-why{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--accent-soft);font-size:13.5px}
+.ytc-why h4{margin:0 0 6px;font:600 12px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.ytc-why ul{margin:0;padding-left:18px}.ytc-why li{margin:2px 0}
+.ytc-sec{margin:16px 0 8px;font:600 12px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ytv{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.ytv a{text-decoration:none;color:inherit;display:block}
+.ytv figure{margin:0;position:relative}
+.ytv img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block;background:var(--line)}
+.ytv .x{position:absolute;left:8px;top:8px;font:600 12px Inter;padding:3px 8px;border-radius:999px;background:#111;color:#fff}
+.ytv .x.hot{background:linear-gradient(90deg,#ff5a52,#ff8a3c)}
+.ytv .t{font-size:13px;line-height:1.35;margin-top:7px;font-weight:500}
+.ytv .m{font-size:12px;color:var(--muted);margin-top:3px}
 </style>
 </head>
 <body>
@@ -179,6 +207,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
     <button class="btn primary" id="addBtn">+ Идея</button>
   </div>
 </header>
+<nav class="views" id="views"></nav>
 <div class="bar" id="bar"></div>
 <div class="usage" id="usage"></div>
 <div id="notice"></div>
@@ -324,6 +353,8 @@ function renderUsage(){
     (USAGE.at ? `<span>обновлено ${USAGE.at}</span>` : '');
 }
 function render(){
+  renderViews();
+  if (VIEW === 'refs') { $('#bar').innerHTML = ''; $('#usage').innerHTML = ''; $('#notice').innerHTML = ''; renderRefs(); return; }
   renderBar(); renderUsage();
   $('#notice').innerHTML = DEMO ? `<div class="notice">Это макет на демо-данных. Боевая доска читает таблицу через сервер Apps Script.</div>` : '';
   renderPipe();
@@ -518,6 +549,65 @@ function demoApi(body){
       transcript:'70 ПОСТОВ ЗА ЧАС\nвот как\n\n[голос за кадром]\nкаждые выходные я сажусь и…', script:'Каждую субботу я трачу один час и закрываю Threads на всю неделю…', refViews:95000, refLikes:2100, refComments:60, source:'https://drive.google.com/drive/folders/demo-src', remarks:'брак — переснять, свет', processing:'готово', frames:[] },
   ]});
   return Promise.resolve({ ok:true, id:'demo' });
+}
+
+/* ===== Референсы: аккаунты, у которых учимся. Блоки по площадкам; первый — YouTube ===== */
+// Добавлять канал: объект в REF_YT (данные — yt-dlp: медиана просмотров последних 40 роликов, топ по «× медианы»).
+const REF_YT = [
+  { handle:'@artemvoronkovv', name:'Артём Воронков', url:'https://www.youtube.com/@artemvoronkovv',
+    avatar:'https://yt3.googleusercontent.com/HonBDnX-UM9EtlQEVuML7A46gyxqRo1yxC0pm7PYeEIFCtktkb-LEHxuHwMlffi8Kj1S5CPD=s176-c-k-c0x00ffffff-no-rj',
+    subs:'28,6 тыс.', median:18000, videos:94, added:'22.12.2026',
+    about:'Нейросети и онлайн-заработок: Claude Code, ChatGPT/Codex, монетизация нейронок. Канал сделан с Claude Code.',
+    why:[
+      'Названия Каждое Слово С Заглавной: модель по имени (Claude, GPT 6.3), конкретная цифра, срок «за N минут», формула «Дай Мне N Минут и Ты…»',
+      'Обложка не повторяет название: 2–4 слова эмоции крупно («Ты ещё не опоздал», «Это безумие»), лицо в камеру + глянцевые 3D-плитки логотипов',
+      'Темы — выгода зрителя: заработок, «изменить жизнь», «ты используешь на 10%»',
+      'По нему подбирали название и обложки ролика «GPT 6.3 Astra» (22.12)',
+    ],
+    top:[
+      ['2tanO-4sgr8','Дай Мне 20 минут и Ты Получишь 10.000 Часов Знаний о Claude Code',1100000],
+      ['VpxdCidO3TI','ЗА ЧТО СТОИТ ПЛАТИТЬ? ИЗУЧИ 30 НЕЙРОСЕТЕЙ ЗА 15 МИНУТ',322000],
+      ['35yRpoEyeCg','Ты Используешь Chat GPT на 10%, Пока Не Посмотрел ЭТО Видео – Изучи 98% Codex за 17 минут',280000],
+      ['UvjAfntidKc','31 Способ Изменить Жизнь в 2026 с claude code',247000],
+      ['MWe5YgS2oqU','Я Нашёл 30 Безумнейших Способов Заработать на Claude',170000],
+      ['OoEKKBeQJwo','Дай Мне 6 минут и у Тебя Будет Рабочий Клод Код, Даже Если Ты из РФ',164000],
+      ['Nem6BivtSi4','Создай ИИ-агента в Claude Code за 18 минут (с нуля)',147000],
+      ['QClyLTYFQzU','18 Способов Изменить Жизнь с Claude, Которых Ты не Видишь',119000],
+      ['6tAFsb0hI0g','Дай Мне 13 Минут и Ты Поймёшь, Как Монтировать на Новой GPT 6.3',116000],
+      ['MbPJWa6_FNM','Дай Мне 8 минут и Ты Сэкономишь 67 Первых Часов Изучения Claude Code',91000],
+      ['DmdzNhHI7l8','Лучший Claude Монтаж, что Ты Видел и Как Его Повторить (Объясняю за 9 Минут)',87000],
+      ['D4zJk4-un_E','За 6 Минут с Claude Придумаю, Как Ты Сделаешь Первые 100к руб в Интернете, Если НИЧЕГО Не Умеешь',83000],
+    ] },
+];
+const REF_BLOCKS = [ { id:'youtube', name:'YouTube', count:() => REF_YT.length } ];
+let VIEW = /^#(реф|ref|youtube)/i.test(decodeURIComponent(location.hash)) ? 'refs' : 'pipe';
+let REF_BLOCK = 'youtube';
+function renderViews(){
+  $('#views').innerHTML = `<button class="vtab ${VIEW==='pipe'?'on':''}" data-v="pipe">Конвейер<b>${items.length||''}</b></button>` +
+    `<button class="vtab ${VIEW==='refs'?'on':''}" data-v="refs">Референсы<b>${REF_YT.length}</b></button>`;
+  $('#views').querySelectorAll('.vtab').forEach(b => b.onclick = () => {
+    VIEW = b.dataset.v; history.replaceState(null, '', VIEW==='refs' ? '#референсы' : '#'); render(); });
+}
+function renderRefs(){
+  const q = query;
+  const list = REF_YT.filter(c => !q || [c.name,c.handle,c.about,...c.why,...c.top.map(t=>t[1])].join(' ').toLowerCase().includes(q));
+  const card = c => `<article class="ytc">
+    <div class="ytc-head">
+      <img class="ytc-ava" src="${esc(c.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer">
+      <div><div class="ytc-name"><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.name)}</a></div>
+        <div class="ytc-handle"><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.handle)}</a> · добавлен ${esc(c.added)}</div></div>
+      <div class="ytc-stats"><div><b>${esc(c.subs)}</b><span>подписчиков</span></div><div><b>${fmt(c.median)}</b><span>медиана 40 роликов</span></div><div><b>${c.videos}</b><span>роликов</span></div></div>
+    </div>
+    <p class="ytc-about">${esc(c.about)}</p>
+    <div class="ytc-why"><h4>Почему сохранили</h4><ul>${c.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>
+    <div class="ytc-sec">Залетевшие ролики · просмотры и «× медианы»</div>
+    <div class="ytv">${c.top.map(([id,t,v]) => { const x = v / c.median; return `<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><figure>
+      <img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"><span class="x ${x>=10?'hot':''}">×${x>=10?Math.round(x):x.toFixed(1)}</span></figure>
+      <div class="t">${esc(t)}</div><div class="m">${fmt(v)} просмотров</div></a>`; }).join('')}</div>
+  </article>`;
+  $('#main').innerHTML = `<div class="refs"><div class="subtabs">${REF_BLOCKS.map(b=>`<button class="filt ${REF_BLOCK===b.id?'on':''}" data-b="${b.id}">${b.name}<b>${b.count()}</b></button>`).join('')}</div>
+    ${list.length ? list.map(card).join('') : '<div class="loading">Ничего не найдено</div>'}</div>`;
+  $('#main').querySelectorAll('.subtabs .filt').forEach(b => b.onclick = () => { REF_BLOCK = b.dataset.b; render(); });
 }
 
 load();
