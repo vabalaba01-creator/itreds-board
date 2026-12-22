@@ -210,6 +210,11 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .ytv .m{font-size:12px;color:var(--muted);margin-top:3px}
 ol.sch{margin:8px 0 18px;padding-left:22px;display:flex;flex-direction:column;gap:12px}
 ol.sch li b{display:block;font-size:15px;margin-bottom:3px}ol.sch li span{font-size:14px;line-height:1.5;color:var(--muted)}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}
+.book{display:flex;gap:16px;background:var(--card,#1a1c24);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px}
+.book img{width:110px;height:150px;object-fit:cover;border-radius:8px;flex:none;background:#fff}
+.book p{font-size:14px;line-height:1.45;margin:8px 0;color:var(--muted)}.book .take{color:inherit}.book .btn{display:inline-block;margin-top:4px;text-decoration:none}
+@media(max-width:520px){.books{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -369,6 +374,7 @@ function renderUsage(){
 function render(){
   renderViews();
   if (VIEW === 'refs') { $('#bar').innerHTML = ''; $('#usage').innerHTML = ''; $('#notice').innerHTML = ''; renderRefs(); return; }
+  if (VIEW === 'books') { $('#bar').innerHTML = ''; $('#usage').innerHTML = ''; $('#notice').innerHTML = ''; renderBooks(); return; }
   if (VIEW === 'schemes') { $('#bar').innerHTML = ''; $('#usage').innerHTML = ''; $('#notice').innerHTML = ''; renderSchemes(); return; }
   renderBar(); renderUsage();
   $('#notice').innerHTML = DEMO ? `<div class="notice">Это макет на демо-данных. Боевая доска читает таблицу через сервер Apps Script.</div>` : '';
@@ -572,7 +578,17 @@ function demoApi(body){
 let REF_YT = [];
 fetch('refs_yt.json?v=' + Date.now()).then(r => r.json()).then(j => { REF_YT = j; if (VIEW === 'refs') render(); else renderViews(); }).catch(() => {});
 const REF_BLOCKS = [ { id:'youtube', name:'YouTube', count:() => REF_YT.length } ];
-let VIEW = /^#(реф|ref|youtube)/i.test(decodeURIComponent(location.hash)) ? 'refs' : /^#(схем|scheme)/i.test(decodeURIComponent(location.hash)) ? 'schemes' : 'pipe';
+let VIEW = /^#(реф|ref|youtube)/i.test(decodeURIComponent(location.hash)) ? 'refs' : /^#(схем|scheme)/i.test(decodeURIComponent(location.hash)) ? 'schemes' : /^#(книг|book)/i.test(decodeURIComponent(location.hash)) ? 'books' : 'pipe';
+let BOOKS = {};
+fetch('books.json?v=' + Date.now()).then(r => r.json()).then(j => { BOOKS = j; if (VIEW === 'books') render(); else renderViews(); }).catch(() => {});
+function renderBooks(){
+  const L = BOOKS.list || [];
+  $('#main').innerHTML = `<div class="refs"><p class="ytc-about">Книги про маркетинг от Матвея. Файлы лежат в закрытой папке на Google Диске — откроются только у тех, кому дан доступ. <a href="${esc(BOOKS.folder||'#')}" target="_blank" rel="noopener">Открыть папку ↗</a></p>
+  <div class="books">${L.map(b => `<article class="book"><img src="books/${esc(b.id)}.jpg" alt="" loading="lazy"><div>
+    <div class="ytc-name">${esc(b.title)}</div><div class="ytc-handle">${esc(b.author)}</div>
+    <p>${esc(b.about)}</p><p class="take"><b>Что брать:</b> ${esc(b.take)}</p>
+    <a class="btn primary" href="https://drive.google.com/file/d/${esc(b.drive)}/view" target="_blank" rel="noopener">Открыть книгу</a></div></article>`).join('') || '<div class="loading">Загрузка…</div>'}</div></div>`;
+}
 let SCHEMES = [];
 fetch('schemes.json?v=' + Date.now()).then(r => r.json()).then(j => { SCHEMES = j; if (VIEW === 'schemes') render(); else renderViews(); }).catch(() => {});
 function renderSchemes(){
@@ -594,9 +610,10 @@ const ago = d => { if (!d) return ''; const days = Math.round((Date.now() - new 
 function renderViews(){
   $('#views').innerHTML = `<button class="vtab ${VIEW==='pipe'?'on':''}" data-v="pipe">Конвейер<b>${items.length||''}</b></button>` +
     `<button class="vtab ${VIEW==='refs'?'on':''}" data-v="refs">Референсы<b>${REF_YT.length||''}</b></button>` +
-    `<button class="vtab ${VIEW==='schemes'?'on':''}" data-v="schemes">Схемы<b>${SCHEMES.length||''}</b></button>`;
+    `<button class="vtab ${VIEW==='schemes'?'on':''}" data-v="schemes">Схемы<b>${SCHEMES.length||''}</b></button>` +
+    `<button class="vtab ${VIEW==='books'?'on':''}" data-v="books">Книги<b>${BOOKS.list?.length||''}</b></button>`;
   $('#views').querySelectorAll('.vtab').forEach(b => b.onclick = () => {
-    VIEW = b.dataset.v; history.replaceState(null, '', VIEW==='refs' ? '#референсы' : VIEW==='schemes' ? '#схемы' : '#'); render(); });
+    VIEW = b.dataset.v; history.replaceState(null, '', VIEW==='refs' ? '#референсы' : VIEW==='schemes' ? '#схемы' : VIEW==='books' ? '#книги' : '#'); render(); });
 }
 function renderRefs(){
   const q = query;
