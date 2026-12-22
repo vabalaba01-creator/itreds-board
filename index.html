@@ -210,7 +210,9 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .ytv .m{font-size:12px;color:var(--muted);margin-top:3px}
 ol.sch{margin:8px 0 18px;padding-left:22px;display:flex;flex-direction:column;gap:12px}
 ol.sch li b{display:block;font-size:15px;margin-bottom:3px}ol.sch li span{font-size:14px;line-height:1.5;color:var(--muted)}
-.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}
+.books{display:grid;grid-template-columns:1fr;gap:16px}
+.bsch{margin-top:12px}.bsch details{border-top:1px solid rgba(255,255,255,.08);padding:10px 0}.bsch summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.bsch summary span{font-size:12px;color:var(--muted)}
+.bsch .ex{white-space:pre-line}
 .book{display:flex;gap:16px;background:var(--card,#1a1c24);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px}
 .book img{width:110px;height:150px;object-fit:cover;border-radius:8px;flex:none;background:#fff}
 .book p{font-size:14px;line-height:1.45;margin:8px 0;color:var(--muted)}.book .take{color:inherit}.book .btn{display:inline-block;margin-top:4px;text-decoration:none}
@@ -587,7 +589,12 @@ function renderBooks(){
   <div class="books">${L.map(b => `<article class="book"><img src="books/${esc(b.id)}.jpg" alt="" loading="lazy"><div>
     <div class="ytc-name">${esc(b.title)}</div><div class="ytc-handle">${esc(b.author)}</div>
     <p>${esc(b.about)}</p><p class="take"><b>Что брать:</b> ${esc(b.take)}</p>
-    <a class="btn primary" href="https://drive.google.com/file/d/${esc(b.drive)}/view" target="_blank" rel="noopener">Открыть книгу</a></div></article>`).join('') || '<div class="loading">Загрузка…</div>'}</div></div>`;
+    <a class="btn primary" href="https://drive.google.com/file/d/${esc(b.drive)}/view" target="_blank" rel="noopener">Открыть книгу</a>
+    ${b.idea ? `<p class="take"><b>Главная мысль:</b> ${esc(b.idea)}</p>` : ''}
+    ${(b.schemes||[]).length ? `<div class="bsch"><div class="ytc-sec">Схемы для контента · ${b.schemes.length}</div>${b.schemes.map(s => `<details><summary><b>${esc(s.name)}</b><span>${esc(s.format||'')}</span></summary>
+      <ol class="sch">${(s.steps||[]).map(([x,y]) => `<li><b>${esc(x)}</b><span>${esc(y)}</span></li>`).join('')}</ol>
+      ${s.example ? `<p class="ex"><b>Пример под iTreds:</b> ${esc(s.example)}</p>` : ''}</details>`).join('')}</div>` : ''}
+    </div></article>`).join('') || '<div class="loading">Загрузка…</div>'}</div></div>`;
 }
 let SCHEMES = [];
 fetch('schemes.json?v=' + Date.now()).then(r => r.json()).then(j => { SCHEMES = j; if (VIEW === 'schemes') render(); else renderViews(); }).catch(() => {});
