@@ -194,6 +194,18 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .ytv img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block;background:var(--line)}
 .ytv .x{position:absolute;left:8px;top:8px;font:600 12px Inter;padding:3px 8px;border-radius:999px;background:#111;color:#fff}
 .ytv .x.hot{background:linear-gradient(90deg,#ff5a52,#ff8a3c)}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.tb{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;margin-right:5px;vertical-align:-4px}
+.tb.fire,.ytv .x.fire{background:linear-gradient(90deg,#ff4d3d,#ff8a3c);color:#fff}
+.tb.up,.ytv .x.up{background:#f5a524;color:#1b1206}
+.tb.good,.ytv .x.good{background:#2f9e74;color:#fff}
+.ytv .x.norm{background:rgba(17,17,17,.75);color:#ddd}
+.ytv .x{display:inline-flex;align-items:center;gap:4px}
+.ytv{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.ytv a.norm img{opacity:.8}
+.ytv a.fire figure{outline:3px solid #ff6a3d;outline-offset:2px;border-radius:12px}
+.medal{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 12px Inter;color:#1b1206;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.medal.m1{background:linear-gradient(135deg,#ffe27a,#e0a800)}.medal.m2{background:linear-gradient(135deg,#f1f3f7,#aab1bf)}.medal.m3{background:linear-gradient(135deg,#f3c39a,#c27a43)}
 .ytv .t{font-size:13px;line-height:1.35;margin-top:7px;font-weight:500}
 .ytv .m{font-size:12px;color:var(--muted);margin-top:3px}
 </style>
@@ -551,62 +563,57 @@ function demoApi(body){
   return Promise.resolve({ ok:true, id:'demo' });
 }
 
-/* ===== Референсы: аккаунты, у которых учимся. Блоки по площадкам; первый — YouTube ===== */
-// Добавлять канал: объект в REF_YT (данные — yt-dlp: медиана просмотров последних 40 роликов, топ по «× медианы»).
-const REF_YT = [
-  { handle:'@artemvoronkovv', name:'Артём Воронков', url:'https://www.youtube.com/@artemvoronkovv',
-    avatar:'https://yt3.googleusercontent.com/HonBDnX-UM9EtlQEVuML7A46gyxqRo1yxC0pm7PYeEIFCtktkb-LEHxuHwMlffi8Kj1S5CPD=s176-c-k-c0x00ffffff-no-rj',
-    subs:'28,6 тыс.', median:18000, videos:94, added:'22.12.2026',
-    about:'Нейросети и онлайн-заработок: Claude Code, ChatGPT/Codex, монетизация нейронок. Канал сделан с Claude Code.',
-    why:[
-      'Названия Каждое Слово С Заглавной: модель по имени (Claude, GPT 6.3), конкретная цифра, срок «за N минут», формула «Дай Мне N Минут и Ты…»',
-      'Обложка не повторяет название: 2–4 слова эмоции крупно («Ты ещё не опоздал», «Это безумие»), лицо в камеру + глянцевые 3D-плитки логотипов',
-      'Темы — выгода зрителя: заработок, «изменить жизнь», «ты используешь на 10%»',
-    ],
-    top:[
-      ['2tanO-4sgr8','Дай Мне 20 минут и Ты Получишь 10.000 Часов Знаний о Claude Code',1100000],
-      ['VpxdCidO3TI','ЗА ЧТО СТОИТ ПЛАТИТЬ? ИЗУЧИ 30 НЕЙРОСЕТЕЙ ЗА 15 МИНУТ',322000],
-      ['35yRpoEyeCg','Ты Используешь Chat GPT на 10%, Пока Не Посмотрел ЭТО Видео – Изучи 98% Codex за 17 минут',280000],
-      ['UvjAfntidKc','31 Способ Изменить Жизнь в 2026 с claude code',247000],
-      ['MWe5YgS2oqU','Я Нашёл 30 Безумнейших Способов Заработать на Claude',170000],
-      ['OoEKKBeQJwo','Дай Мне 6 минут и у Тебя Будет Рабочий Клод Код, Даже Если Ты из РФ',164000],
-      ['Nem6BivtSi4','Создай ИИ-агента в Claude Code за 18 минут (с нуля)',147000],
-      ['QClyLTYFQzU','18 Способов Изменить Жизнь с Claude, Которых Ты не Видишь',119000],
-      ['6tAFsb0hI0g','Дай Мне 13 Минут и Ты Поймёшь, Как Монтировать на Новой GPT 6.3',116000],
-      ['MbPJWa6_FNM','Дай Мне 8 минут и Ты Сэкономишь 67 Первых Часов Изучения Claude Code',91000],
-      ['DmdzNhHI7l8','Лучший Claude Монтаж, что Ты Видел и Как Его Повторить (Объясняю за 9 Минут)',87000],
-      ['D4zJk4-un_E','За 6 Минут с Claude Придумаю, Как Ты Сделаешь Первые 100к руб в Интернете, Если НИЧЕГО Не Умеешь',83000],
-    ] },
-];
+/* ===== Референсы: аккаунты, у которых учимся. Блоки по площадкам; первый — YouTube =====
+   Данные — refs_yt.json (пересчёт вручную: python3 tools/yt_refs.py; каналы и заметки — refs_yt_channels.json).
+   У каждой обложки значок результата по «× медианы» канала: огонь ≥10, стрелка ≥3, зелёный ≥1.5, серый — обычный. */
+let REF_YT = [];
+fetch('refs_yt.json?v=' + Date.now()).then(r => r.json()).then(j => { REF_YT = j; if (VIEW === 'refs') render(); else renderViews(); }).catch(() => {});
 const REF_BLOCKS = [ { id:'youtube', name:'YouTube', count:() => REF_YT.length } ];
 let VIEW = /^#(реф|ref|youtube)/i.test(decodeURIComponent(location.hash)) ? 'refs' : 'pipe';
-let REF_BLOCK = 'youtube';
+let REF_BLOCK = 'youtube', REF_TIER = 0;
+const TIERS = [ {min:10, cls:'fire', name:'×10 и выше'}, {min:3, cls:'up', name:'×3–10'}, {min:1.5, cls:'good', name:'×1.5–3'}, {min:0, cls:'norm', name:'обычные'} ];
+const tierOf = x => TIERS.find(t => x >= t.min);
+const ICO = {
+  fire:'<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M12 2c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6 1-8.5z"/></svg>',
+  up:'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  good:'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>',
+  norm:'' };
+const ago = d => { if (!d) return ''; const days = Math.round((Date.now() - new Date(d)) / 864e5);
+  return days < 14 ? `≈${days} дн. назад` : days < 60 ? `≈${Math.round(days/7)} нед. назад` : `≈${Math.round(days/30)} мес. назад`; };
 function renderViews(){
   $('#views').innerHTML = `<button class="vtab ${VIEW==='pipe'?'on':''}" data-v="pipe">Конвейер<b>${items.length||''}</b></button>` +
-    `<button class="vtab ${VIEW==='refs'?'on':''}" data-v="refs">Референсы<b>${REF_YT.length}</b></button>`;
+    `<button class="vtab ${VIEW==='refs'?'on':''}" data-v="refs">Референсы<b>${REF_YT.length||''}</b></button>`;
   $('#views').querySelectorAll('.vtab').forEach(b => b.onclick = () => {
     VIEW = b.dataset.v; history.replaceState(null, '', VIEW==='refs' ? '#референсы' : '#'); render(); });
 }
 function renderRefs(){
   const q = query;
-  const list = REF_YT.filter(c => !q || [c.name,c.handle,c.about,...c.why,...c.top.map(t=>t[1])].join(' ').toLowerCase().includes(q));
-  const card = c => `<article class="ytc">
+  const list = REF_YT.filter(c => !q || [c.name,c.handle,c.about,...c.why,...c.list.map(t=>t.t)].join(' ').toLowerCase().includes(q));
+  const card = c => {
+    const vids = c.list.filter(v => !REF_TIER || v.x >= REF_TIER);
+    const cnt = t => c.list.filter(v => tierOf(v.x) === t).length;
+    return `<article class="ytc">
     <div class="ytc-head">
       <img class="ytc-ava" src="${esc(c.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer">
       <div><div class="ytc-name"><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.name)}</a></div>
-        <div class="ytc-handle"><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.handle)}</a> · добавлен ${esc(c.added)}</div></div>
+        <div class="ytc-handle"><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.handle)}</a> · добавлен ${esc(c.added)} · пересчитано ${esc(c.updated)}</div></div>
       <div class="ytc-stats"><div><b>${esc(c.subs)}</b><span>подписчиков</span></div><div><b>${fmt(c.median)}</b><span>медиана 40 роликов</span></div><div><b>${c.videos}</b><span>роликов</span></div></div>
     </div>
     <p class="ytc-about">${esc(c.about)}</p>
     <div class="ytc-why"><h4>Почему сохранили</h4><ul>${c.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>
-    <div class="ytc-sec">Залетевшие ролики · просмотры и «× медианы»</div>
-    <div class="ytv">${c.top.map(([id,t,v]) => { const x = v / c.median; return `<a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><figure>
-      <img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"><span class="x ${x>=10?'hot':''}">×${x>=10?Math.round(x):x.toFixed(1)}</span></figure>
-      <div class="t">${esc(t)}</div><div class="m">${fmt(v)} просмотров</div></a>`; }).join('')}</div>
-  </article>`;
+    <div class="ytc-sec">Обложки по результату · «× медианы» канала</div>
+    <div class="tiers"><button class="filt ${!REF_TIER?'on':''}" data-t="0">Все<b>${c.list.length}</b></button>${TIERS.slice(0,3).map(t =>
+      `<button class="filt ${REF_TIER===t.min?'on':''}" data-t="${t.min}"><span class="tb ${t.cls}">${ICO[t.cls]}</span>${t.name}<b>${cnt(t)}</b></button>`).join('')}</div>
+    <div class="ytv">${vids.map((v,i) => { const t = tierOf(v.x); const rank = c.list.indexOf(v);
+      return `<a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener" class="${t.cls}"><figure>
+      <img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy">
+      <span class="x ${t.cls}">${ICO[t.cls]}×${v.x>=10?Math.round(v.x):v.x.toFixed(1)}</span>${rank<3?`<span class="medal m${rank+1}">${rank+1}</span>`:''}</figure>
+      <div class="t">${esc(v.t)}</div><div class="m">${fmt(v.v)} просмотров · ${ago(v.d)}</div></a>`; }).join('')}</div>
+  </article>`; };
   $('#main').innerHTML = `<div class="refs"><div class="subtabs">${REF_BLOCKS.map(b=>`<button class="filt ${REF_BLOCK===b.id?'on':''}" data-b="${b.id}">${b.name}<b>${b.count()}</b></button>`).join('')}</div>
-    ${list.length ? list.map(card).join('') : '<div class="loading">Ничего не найдено</div>'}</div>`;
+    ${REF_YT.length ? (list.length ? list.map(card).join('') : '<div class="loading">Ничего не найдено</div>') : '<div class="loading">Загрузка…</div>'}</div>`;
   $('#main').querySelectorAll('.subtabs .filt').forEach(b => b.onclick = () => { REF_BLOCK = b.dataset.b; render(); });
+  $('#main').querySelectorAll('.tiers .filt').forEach(b => b.onclick = () => { REF_TIER = +b.dataset.t; render(); });
 }
 
 load();
