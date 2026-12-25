@@ -210,6 +210,13 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .medal.m1{background:linear-gradient(135deg,#ffe27a,#e0a800)}.medal.m2{background:linear-gradient(135deg,#f1f3f7,#aab1bf)}.medal.m3{background:linear-gradient(135deg,#f3c39a,#c27a43)}
 .ytv .t{font-size:13px;line-height:1.35;margin-top:7px;font-weight:500}
 .ytv .m{font-size:12px;color:var(--muted);margin-top:3px}
+.rul{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:10px 20px;margin:0;font-size:14px;line-height:1.5;max-width:900px}
+.rul dt{font-weight:600}.rul dd{margin:0;color:var(--muted)}
+.rulf{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.rulf figure{margin:0}.rulf img{width:100%;aspect-ratio:16/9;display:block;border-radius:10px;background:#0c0d10}
+.rulf figcaption{font-size:13px;margin-top:6px;color:var(--muted)}
+.sw{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:13px}.sw span{display:flex;align-items:center;gap:7px}.sw i{width:22px;height:22px;border-radius:6px;border:1px solid var(--line)}
+@media(max-width:600px){.rul{grid-template-columns:1fr;gap:2px}.rul dd{margin-bottom:10px}}
 ol.sch{margin:8px 0 18px;padding-left:22px;display:flex;flex-direction:column;gap:12px}
 ol.sch li b{display:block;font-size:15px;margin-bottom:3px}ol.sch li span{font-size:14px;line-height:1.5;color:var(--muted)}
 .books{display:grid;grid-template-columns:1fr;gap:16px}
@@ -582,7 +589,7 @@ function demoApi(body){
 let REF_YT = [];
 fetch('refs_yt.json?v=' + Date.now()).then(r => r.json()).then(j => { REF_YT = j; if (VIEW === 'refs') render(); else renderViews(); }).catch(() => {});
 const REF_BLOCKS = [ { id:'youtube', name:'YouTube', count:() => REF_YT.length } ];
-let VIEW = /^#(реф|ref|youtube)/i.test(decodeURIComponent(location.hash)) ? 'refs' : /^#(схем|scheme)/i.test(decodeURIComponent(location.hash)) ? 'schemes' : /^#(книг|book)/i.test(decodeURIComponent(location.hash)) ? 'books' : 'pipe';
+let VIEW = /^#(реф|ref|youtube|правила)/i.test(decodeURIComponent(location.hash)) ? 'refs' : /^#(схем|scheme)/i.test(decodeURIComponent(location.hash)) ? 'schemes' : /^#(книг|book)/i.test(decodeURIComponent(location.hash)) ? 'books' : 'pipe';
 let BOOKS = {};
 fetch('books.json?v=' + Date.now()).then(r => r.json()).then(j => { BOOKS = j; if (VIEW === 'books') render(); else renderViews(); }).catch(() => {});
 function renderBooks(){
@@ -606,7 +613,23 @@ function renderSchemes(){
     <div class="ytc-name">${esc(s.name)}</div><div class="ytc-handle">обновлено ${esc(s.updated)}</div>
     <p class="ytc-about">${esc(s.about)}</p>${sec('Схема сценария по блокам', s.blocks)}${sec('Какие хуки используются', s.hooks)}</article>`).join('') : '<div class="loading">Загрузка…</div>'}</div>`;
 }
-let REF_BLOCK = 'youtube', REF_TIER = 0, YT_SUB = 'covers';
+let REF_BLOCK = 'youtube', REF_TIER = 0, YT_SUB = /^#правила/i.test(decodeURIComponent(location.hash)) ? 'rules' : 'covers';
+/* Правила монтажа безликих YouTube-роликов: данные в yt_rules.json, кадры в rules/ */
+let YT_RULES = null;
+fetch('yt_rules.json?v=' + Date.now()).then(r => r.json()).then(j => { YT_RULES = j; if (VIEW === 'refs' && YT_SUB === 'rules') render(); }).catch(() => {});
+function rulesHtml(){
+  const R = YT_RULES; if (!R) return '<div class="loading">Загрузка…</div>';
+  const dl = rows => `<dl class="rul">${rows.map(([a,b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`;
+  const box = (h, inner) => `<article class="ytc"><div class="ytc-name" style="margin-bottom:14px">${esc(h)}</div>${inner}</article>`;
+  return `<article class="ytc"><div class="ytc-name">${esc(R.name)}</div><div class="ytc-handle">обновлено ${esc(R.updated)}</div>
+    <p class="ytc-about">${esc(R.about)}</p><div class="ytc-why"><h4>Главное</h4><ul>${R.main.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></article>` +
+    box('Как это выглядит', `<div class="rulf">${R.frames.map(([f,t]) => `<figure><img src="rules/${esc(f)}.jpg" alt="${esc(t)}" loading="lazy"><figcaption>${esc(t)}</figcaption></figure>`).join('')}</div>
+      <div class="ytc-sec">Цвета</div><div class="sw">${R.colors.map(([c,t]) => `<span><i style="background:${esc(c)}"></i>${esc(t)} ${esc(c)}</span>`).join('')}</div>`) +
+    R.sections.map(s => box(s.h, dl(s.rows))).join('') +
+    box('Что уже правили', `<p class="ytc-about" style="margin:0 0 12px">Слева замечание, справа как делаем теперь.</p>${dl(R.fixes)}`) +
+    box('Проверка перед сдачей', `<ul class="ttl">${R.check.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`) +
+    box('Персонаж', `<p class="ytc-about" style="margin:0">${esc(R.character)}</p>`);
+}
 let REF_DESC = [];
 fetch('refs_yt_desc.json?v=' + Date.now()).then(r => r.json()).then(j => { REF_DESC = j; }).catch(() => {});
 const YT_PROMPT = `Ты — продюсер YouTube-канала про Threads, нейросети и продвижение без рекламы. Напиши НАЗВАНИЕ, ОПИСАНИЕ, ТАЙМКОДЫ и ХЭШТЕГИ для ролика по сценарию ниже.
@@ -649,7 +672,7 @@ function renderViews(){
     `<button class="vtab ${VIEW==='schemes'?'on':''}" data-v="schemes">Схемы<b>${SCHEMES.length||''}</b></button>` +
     `<button class="vtab ${VIEW==='books'?'on':''}" data-v="books">Книги<b>${BOOKS.list?.length||''}</b></button>`;
   $('#views').querySelectorAll('.vtab').forEach(b => b.onclick = () => {
-    VIEW = b.dataset.v; history.replaceState(null, '', VIEW==='refs' ? '#референсы' : VIEW==='schemes' ? '#схемы' : VIEW==='books' ? '#книги' : '#'); render(); });
+    VIEW = b.dataset.v; history.replaceState(null, '', VIEW==='refs' ? (YT_SUB==='rules' ? '#правила' : '#референсы') : VIEW==='schemes' ? '#схемы' : VIEW==='books' ? '#книги' : '#'); render(); });
 }
 function renderRefs(){
   const q = query;
@@ -675,9 +698,10 @@ function renderRefs(){
       <span class="x ${t.cls}">${ICO[t.cls]}×${v.x>=10?Math.round(v.x):v.x.toFixed(1)}</span>${rank<3?`<span class="medal m${rank+1}">${rank+1}</span>`:''}</figure>
       <div class="t">${esc(v.t)}</div><div class="m">${fmt(v.v)} просмотров · ${ago(v.d)}</div></a>`; }).join('')}</div>
   </article>`; };
-  const subs = [['covers','Обложки'],['titles','Названия'],['desc','Описания'],['tags','Теги'],['prompt','Стратегия и промпт']];
+  const subs = [['covers','Обложки'],['titles','Названия'],['desc','Описания'],['tags','Теги'],['prompt','Стратегия и промпт'],['rules','Правила монтажа']];
   let body = '';
-  if (YT_SUB === 'covers') body = REF_YT.length ? (list.length ? list.map(card).join('') : '<div class="loading">Ничего не найдено</div>') : '<div class="loading">Загрузка…</div>';
+  if (YT_SUB === 'rules') body = rulesHtml();
+  else if (YT_SUB === 'covers') body = REF_YT.length ? (list.length ? list.map(card).join('') : '<div class="loading">Ничего не найдено</div>') : '<div class="loading">Загрузка…</div>';
   else if (YT_SUB === 'titles') {
     const all = REF_YT.flatMap(c => c.list.map(v => ({...v, ch:c.name}))).sort((a,b)=>b.x-a.x).slice(0,40);
     body = `<div class="ytc"><div class="ytc-sec">Лучшие названия всех каналов · по «× медианы»</div><ol class="ttl">${all.map(v=>`<li><a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener">${esc(v.t)}</a> <span class="m">${esc(v.ch)} · ×${v.x>=10?Math.round(v.x):v.x.toFixed(1)} · ${fmt(v.v)}</span></li>`).join('')}</ol></div>`;
@@ -708,7 +732,7 @@ function renderRefs(){
       <button class="btn primary" id="cpPrompt">Скопировать промпт</button><pre class="prm">${esc(YT_PROMPT)}</pre></div>`;
   $('#main').innerHTML = `<div class="refs"><div class="subtabs">${REF_BLOCKS.map(b=>`<button class="filt ${REF_BLOCK===b.id?'on':''}" data-b="${b.id}">${b.name}<b>${b.count()}</b></button>`).join('')}
     <span style="width:12px"></span>${subs.map(([k,n])=>`<button class="filt ${YT_SUB===k?'on':''}" data-y="${k}">${n}</button>`).join('')}</div>${body}</div>`;
-  $('#main').querySelectorAll('[data-y]').forEach(b => b.onclick = () => { YT_SUB = b.dataset.y; render(); });
+  $('#main').querySelectorAll('[data-y]').forEach(b => b.onclick = () => { YT_SUB = b.dataset.y; history.replaceState(null, '', YT_SUB==='rules' ? '#правила' : '#референсы'); render(); });
   const cp = $('#cpPrompt'); if (cp) cp.onclick = () => { navigator.clipboard.writeText(YT_PROMPT).then(()=>{ cp.textContent='Скопировано ✓'; }); };
   $('#main').querySelectorAll('.subtabs [data-b]').forEach(b => b.onclick = () => { REF_BLOCK = b.dataset.b; render(); });
   $('#main').querySelectorAll('.tiers .filt').forEach(b => b.onclick = () => { REF_TIER = +b.dataset.t; render(); });
