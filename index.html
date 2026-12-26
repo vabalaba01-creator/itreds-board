@@ -614,11 +614,13 @@ function renderIdeas(){
   const R = IDEAS; if (!R) { $('#main').innerHTML = '<div class="refs"><div class="loading">Загрузка…</div></div>'; return; }
   const list = rows => `<ol class="sch">${rows.map(([a,b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ol>`;
   const box = (h, sub, inner) => `<article class="ytc"><div class="ytc-name">${esc(h)}</div><div class="ytc-handle">${esc(sub)}</div>${inner}</article>`;
-  const vid = v => `<article class="ytc"><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
+  const rows = (r, st) => `<dl class="rul" style="${st}">${r.filter(x => x[1]).map(([a,b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`;
+  const vid = (v, i) => `<article class="ytc"><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
     <a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener" style="flex:0 0 240px"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="${esc(v.title)}" loading="lazy" style="width:240px;max-width:100%;border-radius:10px;display:block"></a>
-    <div style="flex:1 1 320px;min-width:0"><div class="ytc-name">${esc(v.our)}</div>
-    <div class="ytc-handle">${esc(v.channel)} · ${esc(v.views)} · ${esc(v.x)}</div><p class="ytc-about">${esc(v.title)}</p></div></div>
-    <dl class="rul">${[['Почему залетел',v.why],['Что берём',v.take],['Как сводим к iTreds',v.bridge],['Наш хук',v.hook],['Осторожно',v.risk]].filter(x => x[1]).map(([a,b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></article>`;
+    <div style="flex:1 1 320px;min-width:0"><div class="ytc-name">${i + 1}. ${esc(v.our)}</div>
+    <div class="ytc-handle">${esc(v.channel)} · ${esc(v.views)} · ${esc(v.x)}</div><p class="ytc-about">Оригинал: ${esc(v.title)}</p></div></div>
+    ${rows([['О чём ролик',v.about],['Как сводим к iTreds',v.bridge]], 'margin-top:18px')}
+    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Наш хук и разбор</summary>${rows([['Наш хук',v.hook],['Почему залетел',v.why],['Что берём',v.take],['Осторожно',v.risk]], 'margin-top:14px')}</details></article>`;
   $('#main').innerHTML = `<div class="refs">${box('Как выбираем тему', 'обновлено ' + R.updated, `<div class="ytc-why"><ul>${R.rule.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`)}
     ${box('Идеи Дианы', 'опора для всех следующих роликов', list(R.diana))}
     ${R.mine.length ? box('Ещё идеи', 'предложил Claude, на выбор', list(R.mine)) : ''}
