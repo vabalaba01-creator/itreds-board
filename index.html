@@ -386,6 +386,7 @@ function render(){
   renderViews();
   if (VIEW === 'refs') { $('#bar').innerHTML = ''; $('#usage').innerHTML = ''; $('#notice').innerHTML = ''; renderRefs(); return; }
   if (VIEW === 'books') { $('#bar').innerHTML = ''; $('#usage').innerHTML = ''; $('#notice').innerHTML = ''; renderBooks(); return; }
+  if (VIEW === 'ideas') { $('#bar').innerHTML = ''; $('#usage').innerHTML = ''; $('#notice').innerHTML = ''; renderIdeas(); return; }
   if (VIEW === 'schemes') { $('#bar').innerHTML = ''; $('#usage').innerHTML = ''; $('#notice').innerHTML = ''; renderSchemes(); return; }
   renderBar(); renderUsage();
   $('#notice').innerHTML = DEMO ? `<div class="notice">Это макет на демо-данных. Боевая доска читает таблицу через сервер Apps Script.</div>` : '';
@@ -589,7 +590,7 @@ function demoApi(body){
 let REF_YT = [];
 fetch('refs_yt.json?v=' + Date.now()).then(r => r.json()).then(j => { REF_YT = j; if (VIEW === 'refs') render(); else renderViews(); }).catch(() => {});
 const REF_BLOCKS = [ { id:'youtube', name:'YouTube', count:() => REF_YT.length } ];
-let VIEW = /^#(реф|ref|youtube|правила|обложк)/i.test(decodeURIComponent(location.hash)) ? 'refs' : /^#(схем|scheme)/i.test(decodeURIComponent(location.hash)) ? 'schemes' : /^#(книг|book)/i.test(decodeURIComponent(location.hash)) ? 'books' : 'pipe';
+let VIEW = /^#(реф|ref|youtube|правила|обложк)/i.test(decodeURIComponent(location.hash)) ? 'refs' : /^#(иде|idea)/i.test(decodeURIComponent(location.hash)) ? 'ideas' : /^#(схем|scheme)/i.test(decodeURIComponent(location.hash)) ? 'schemes' : /^#(книг|book)/i.test(decodeURIComponent(location.hash)) ? 'books' : 'pipe';
 let BOOKS = {};
 fetch('books.json?v=' + Date.now()).then(r => r.json()).then(j => { BOOKS = j; if (VIEW === 'books') render(); else renderViews(); }).catch(() => {});
 function renderBooks(){
@@ -604,6 +605,24 @@ function renderBooks(){
       <ol class="sch">${(s.steps||[]).map(([x,y]) => `<li><b>${esc(x)}</b><span>${esc(y)}</span></li>`).join('')}</ol>
       ${s.example ? `<p class="ex"><b>Пример под iTreds:</b> ${esc(s.example)}</p>` : ''}</details>`).join('')}</div>` : ''}
     </div></article>`).join('') || '<div class="loading">Загрузка…</div>'}</div></div>`;
+}
+/* Идеи YouTube-роликов: данные в ideas.json (rule, diana, mine, videos) */
+let IDEAS = null;
+const ideasCount = () => IDEAS ? IDEAS.diana.length + IDEAS.mine.length + IDEAS.videos.length : 0;
+fetch('ideas.json?v=' + Date.now()).then(r => r.json()).then(j => { IDEAS = j; if (VIEW === 'ideas') render(); else renderViews(); }).catch(() => {});
+function renderIdeas(){
+  const R = IDEAS; if (!R) { $('#main').innerHTML = '<div class="refs"><div class="loading">Загрузка…</div></div>'; return; }
+  const list = rows => `<ol class="sch">${rows.map(([a,b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ol>`;
+  const box = (h, sub, inner) => `<article class="ytc"><div class="ytc-name">${esc(h)}</div><div class="ytc-handle">${esc(sub)}</div>${inner}</article>`;
+  const vid = v => `<article class="ytc"><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
+    <a href="https://www.youtube.com/watch?v=${esc(v.id)}" target="_blank" rel="noopener" style="flex:0 0 240px"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="${esc(v.title)}" loading="lazy" style="width:240px;max-width:100%;border-radius:10px;display:block"></a>
+    <div style="flex:1 1 320px;min-width:0"><div class="ytc-name">${esc(v.our)}</div>
+    <div class="ytc-handle">${esc(v.channel)} · ${esc(v.views)} · ${esc(v.x)}</div><p class="ytc-about">${esc(v.title)}</p></div></div>
+    <dl class="rul">${[['Почему залетел',v.why],['Что берём',v.take],['Как сводим к iTreds',v.bridge],['Наш хук',v.hook],['Осторожно',v.risk]].filter(x => x[1]).map(([a,b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></article>`;
+  $('#main').innerHTML = `<div class="refs">${box('Как выбираем тему', 'обновлено ' + R.updated, `<div class="ytc-why"><ul>${R.rule.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`)}
+    ${box('Идеи Дианы', 'опора для всех следующих роликов', list(R.diana))}
+    ${R.mine.length ? box('Ещё идеи', 'предложил Claude, на выбор', list(R.mine)) : ''}
+    ${R.videos.length ? `<div class="ytc-sec" style="margin:26px 0 12px">Залетевшие ролики под адаптацию · ${R.videos.length}</div>` + R.videos.map(vid).join('') : ''}</div>`;
 }
 let SCHEMES = [];
 fetch('schemes.json?v=' + Date.now()).then(r => r.json()).then(j => { SCHEMES = j; if (VIEW === 'schemes') render(); else renderViews(); }).catch(() => {});
@@ -685,11 +704,12 @@ const ago = d => { if (!d) return ''; const days = Math.round((Date.now() - new 
   return days < 14 ? `≈${days} дн. назад` : days < 60 ? `≈${Math.round(days/7)} нед. назад` : `≈${Math.round(days/30)} мес. назад`; };
 function renderViews(){
   $('#views').innerHTML = `<button class="vtab ${VIEW==='pipe'?'on':''}" data-v="pipe">Конвейер<b>${items.length||''}</b></button>` +
+    `<button class="vtab ${VIEW==='ideas'?'on':''}" data-v="ideas">Идеи<b>${ideasCount()||''}</b></button>` +
     `<button class="vtab ${VIEW==='refs'?'on':''}" data-v="refs">Референсы<b>${REF_YT.length||''}</b></button>` +
     `<button class="vtab ${VIEW==='schemes'?'on':''}" data-v="schemes">Схемы<b>${SCHEMES.length||''}</b></button>` +
     `<button class="vtab ${VIEW==='books'?'on':''}" data-v="books">Книги<b>${BOOKS.list?.length||''}</b></button>`;
   $('#views').querySelectorAll('.vtab').forEach(b => b.onclick = () => {
-    VIEW = b.dataset.v; history.replaceState(null, '', VIEW==='refs' ? ytHash() : VIEW==='schemes' ? '#схемы' : VIEW==='books' ? '#книги' : '#'); render(); });
+    VIEW = b.dataset.v; history.replaceState(null, '', VIEW==='refs' ? ytHash() : VIEW==='ideas' ? '#идеи' : VIEW==='schemes' ? '#схемы' : VIEW==='books' ? '#книги' : '#'); render(); });
 }
 function renderRefs(){
   const q = query;
