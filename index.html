@@ -590,7 +590,7 @@ function demoApi(body){
 let REF_YT = [];
 fetch('refs_yt.json?v=' + Date.now()).then(r => r.json()).then(j => { REF_YT = j; if (VIEW === 'refs') render(); else renderViews(); }).catch(() => {});
 const REF_BLOCKS = [ { id:'youtube', name:'YouTube', count:() => REF_YT.length } ];
-let VIEW = /^#(реф|ref|youtube|правила|обложк|очеловеч)/i.test(decodeURIComponent(location.hash)) ? 'refs' : /^#(иде|idea)/i.test(decodeURIComponent(location.hash)) ? 'ideas' : /^#(схем|scheme)/i.test(decodeURIComponent(location.hash)) ? 'schemes' : /^#(книг|book)/i.test(decodeURIComponent(location.hash)) ? 'books' : 'pipe';
+let VIEW = /^#(реф|ref|youtube|правила|обложк|очеловеч|ролик)/i.test(decodeURIComponent(location.hash)) ? 'refs' : /^#(иде|idea)/i.test(decodeURIComponent(location.hash)) ? 'ideas' : /^#(схем|scheme)/i.test(decodeURIComponent(location.hash)) ? 'schemes' : /^#(книг|book)/i.test(decodeURIComponent(location.hash)) ? 'books' : 'pipe';
 let BOOKS = {};
 fetch('books.json?v=' + Date.now()).then(r => r.json()).then(j => { BOOKS = j; if (VIEW === 'books') render(); else renderViews(); }).catch(() => {});
 function renderBooks(){
@@ -634,8 +634,8 @@ function renderSchemes(){
     <div class="ytc-name">${esc(s.name)}</div><div class="ytc-handle">обновлено ${esc(s.updated)}</div>
     <p class="ytc-about">${esc(s.about)}</p>${sec('Схема сценария по блокам', s.blocks)}${sec('Какие хуки используются', s.hooks)}</article>`).join('') : '<div class="loading">Загрузка…</div>'}</div>`;
 }
-let REF_BLOCK = 'youtube', REF_TIER = 0, YT_SUB = /^#правила/i.test(decodeURIComponent(location.hash)) ? 'rules' : /^#обложк/i.test(decodeURIComponent(location.hash)) ? 'guide' : /^#очеловеч/i.test(decodeURIComponent(location.hash)) ? 'human' : 'covers';
-const ytHash = () => YT_SUB==='rules' ? '#правила' : YT_SUB==='guide' ? '#обложки' : YT_SUB==='human' ? '#очеловечить' : '#референсы';
+let REF_BLOCK = 'youtube', REF_TIER = 0, YT_SUB = /^#правила/i.test(decodeURIComponent(location.hash)) ? 'rules' : /^#обложк/i.test(decodeURIComponent(location.hash)) ? 'guide' : /^#очеловеч/i.test(decodeURIComponent(location.hash)) ? 'human' : /^#ролик/i.test(decodeURIComponent(location.hash)) ? 'video' : 'covers';
+const ytHash = () => YT_SUB==='rules' ? '#правила' : YT_SUB==='guide' ? '#обложки' : YT_SUB==='human' ? '#очеловечить' : YT_SUB==='video' ? '#ролики' : '#референсы';
 /* Правила монтажа безликих YouTube-роликов: данные в yt_rules.json, кадры в rules/ */
 let YT_RULES = null;
 fetch('yt_rules.json?v=' + Date.now()).then(r => r.json()).then(j => { YT_RULES = j; if (VIEW === 'refs' && YT_SUB === 'rules') render(); }).catch(() => {});
@@ -666,6 +666,20 @@ function humanHtml(){
     box('Промпт', `<p class="ytc-about" style="margin:0 0 12px">Скопировать, вставить под ним готовый текст.</p><button class="btn primary" id="cpHuman">Скопировать промпт</button><pre class="prm">${esc(R.prompt)}</pre>`) +
     box('Не трогать', `<ul class="ttl">${R.keep.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`) +
     box('Проверка перед показом', `<ul class="ttl">${R.check.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`);
+}
+/* Как делать ролики: данные в video_guide.json; источник правды - скилл itreds-scenarii, КАК ДЕЛАТЬ РОЛИКИ.md */
+let VIDEO = null;
+fetch('video_guide.json?v=' + Date.now()).then(r => r.json()).then(j => { VIDEO = j; if (VIEW === 'refs' && YT_SUB === 'video') render(); }).catch(() => {});
+function videoHtml(){
+  const R = VIDEO; if (!R) return '<div class="loading">Загрузка…</div>';
+  const dl = rows => `<dl class="rul">${rows.map(([a,b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`;
+  const box = (h, inner) => `<article class="ytc"><div class="ytc-name" style="margin-bottom:14px">${esc(h)}</div>${inner}</article>`;
+  return `<article class="ytc"><div class="ytc-name">${esc(R.name)}</div><div class="ytc-handle">обновлено ${esc(R.updated)}</div>
+    <p class="ytc-about">${esc(R.about)}</p><div class="ytc-why"><h4>Главное</h4><ul>${R.main.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></article>` +
+    box('Порядок работы', dl(R.steps)) +
+    R.sections.map(s => box(s.h, dl(s.rows))).join('') +
+    box('Проверка перед показом', `<ul class="ttl">${R.check.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`) +
+    box('Откуда правила', `<div class="rulf">${R.refs.map(([id,t]) => `<figure><a href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(id)}/mqdefault.jpg" alt="${esc(t)}" loading="lazy"></a><figcaption>${esc(t)}</figcaption></figure>`).join('')}</div>`);
 }
 /* Как делать обложки: данные в covers_guide.json, пример в covers/; источник правды - скилл itreds-oblozhki */
 let COVERS = null;
@@ -752,11 +766,12 @@ function renderRefs(){
       <span class="x ${t.cls}">${ICO[t.cls]}×${v.x>=10?Math.round(v.x):v.x.toFixed(1)}</span>${rank<3?`<span class="medal m${rank+1}">${rank+1}</span>`:''}</figure>
       <div class="t">${esc(v.t)}</div><div class="m">${fmt(v.v)} просмотров · ${ago(v.d)}</div></a>`; }).join('')}</div>
   </article>`; };
-  const subs = [['covers','Обложки'],['guide','Как делать обложки'],['human','Очеловечить'],['titles','Названия'],['desc','Описания'],['tags','Теги'],['prompt','Стратегия и промпт'],['rules','Правила монтажа']];
+  const subs = [['covers','Обложки'],['guide','Как делать обложки'],['video','Как делать ролики'],['human','Очеловечить'],['titles','Названия'],['desc','Описания'],['tags','Теги'],['prompt','Стратегия и промпт'],['rules','Правила монтажа']];
   let body = '';
   if (YT_SUB === 'rules') body = rulesHtml();
   else if (YT_SUB === 'guide') body = guideHtml();
   else if (YT_SUB === 'human') body = humanHtml();
+  else if (YT_SUB === 'video') body = videoHtml();
   else if (YT_SUB === 'covers') body = REF_YT.length ? (list.length ? list.map(card).join('') : '<div class="loading">Ничего не найдено</div>') : '<div class="loading">Загрузка…</div>';
   else if (YT_SUB === 'titles') {
     const all = REF_YT.flatMap(c => c.list.map(v => ({...v, ch:c.name}))).sort((a,b)=>b.x-a.x).slice(0,40);
